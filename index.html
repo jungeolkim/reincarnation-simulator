@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>지구 생명체 환생 시뮬레이터</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* 신비로운 우주/생명체 느낌의 배경 애니메이션 */
+        .bg-gradient-reincarnate {
+            background: linear-gradient(135deg, #090d16, #1e1b4b, #31103f, #090d16);
+            background-size: 300% 300%;
+            animation: gradientMove 18s ease infinite;
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* 환생 진행 중 아이콘 진동 애니메이션 */
+        .shake-animation {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) infinite;
+            transform: translate3d(0, 0, 0);
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0) scale(1.08); }
+            20%, 80% { transform: translate3d(2px, 0, 0) scale(1.08); }
+            30%, 50%, 70% { transform: translate3d(-5px, 0, 0) scale(1.08); }
+            40%, 60% { transform: translate3d(5px, 0, 0) scale(1.08); }
+        }
+
+        /* 결과 등장 연출 */
+        .pop-in {
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.4); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* 버튼 글로우 */
+        .glow-btn {
+            box-shadow: 0 0 20px rgba(147, 51, 234, 0.4);
+            transition: all 0.25s ease;
+        }
+        .glow-btn:hover {
+            box-shadow: 0 0 30px rgba(168, 85, 247, 0.7);
+            transform: translateY(-2px);
+        }
+        .glow-btn:active {
+            transform: translateY(1px);
+        }
+
+        /* custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="bg-gradient-reincarnate min-h-screen text-white flex flex-col items-center justify-between p-4 sm:p-6">
+
+    <!-- Header Area -->
+    <header class="text-center mt-4 mb-6 max-w-xl">
+        <span class="inline-block px-3 py-1 bg-purple-500/20 border border-purple-400/30 rounded-full text-xs font-semibold text-purple-300 mb-2">
+            바이오매스[Gt C] 추정 분포 기반
+        </span>
+        <h1 class="text-3xl sm:text-4xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-purple-300 via-pink-300 to-indigo-300 tracking-tight">
+            지구 생명체 환생 시뮬레이터
+        </h1>
+        <p class="text-indigo-200/80 text-xs sm:text-sm mt-2">
+            다음 생에는 무엇으로 태어날까요?
+        </p>
+    </header>
+
+    <!-- Main Card Container -->
+    <main class="max-w-md w-full bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-6 sm:p-8 shadow-2xl relative z-10 flex flex-col items-center text-center my-auto">
+        
+        <!-- Result Display Circle -->
+        <div id="result-container" class="w-40 h-40 sm:w-44 sm:h-44 bg-white/5 rounded-full border-4 border-indigo-500/30 flex items-center justify-center mb-6 shadow-[0_0_35px_rgba(99,102,241,0.25)] transition-all duration-300 relative">
+            <div id="icon-display" class="text-7xl sm:text-8xl filter drop-shadow-md select-none">
+                🔮
+            </div>
+        </div>
+
+        <!-- Name & Subcategory Badge -->
+        <div class="min-h-[140px] w-full flex flex-col items-center justify-center mb-4">
+            <div id="group-badge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-bold mb-2 bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">
+                대분류
+            </div>
+            <h2 id="species-name" class="text-2xl sm:text-3xl font-bold mb-1 text-white">
+                알 수 없는 영혼
+            </h2>
+            <p id="species-sub" class="text-indigo-300 text-xs font-medium mb-3">
+                환생 버튼을 눌러 당신의 운명을 확인하세요
+            </p>
+            <p id="species-desc" class="text-gray-300 text-xs sm:text-sm leading-relaxed px-2">
+                지구상 존재하는 모든 생명체의 탄소 질량 비율에 따라 다음 생이 정해집니다.
+            </p>
+        </div>
+
+        <!-- Vegan Mode Toggle -->
+        <div class="w-full bg-white/5 border border-white/10 rounded-xl p-3 mb-4 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2 text-left">
+                <span class="text-lg">🥗</span>
+                <div>
+                    <div class="font-bold text-gray-200">채식주의자 모드</div>
+                    <div class="text-[10px] text-gray-400">생물량의 절대다수를 차지하는 '식물' 제외</div>
+                </div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="vegan-toggle" class="sr-only peer">
+                <div class="w-9 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-green-500"></div>
+            </label>
+        </div>
+
+        <!-- Stats Box (Hidden by default, shown after result) -->
+        <div id="stats-box" class="w-full bg-black/30 border border-white/10 rounded-xl p-3 mb-6 hidden text-xs text-left">
+            <div class="flex justify-between items-center mb-1">
+                <span class="text-gray-400">바이오매스 양:</span>
+                <span id="stat-biomass" class="font-mono font-bold text-indigo-300">0 Gt C</span>
+            </div>
+            <div class="flex justify-between items-center mb-1">
+                <span class="text-gray-400">지구 전체 비율:</span>
+                <span id="stat-percent" class="font-mono font-bold text-pink-300">0%</span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-gray-400">환생 희귀도 (확률):</span>
+                <span id="stat-odds" class="font-mono font-bold text-yellow-300">1 / 1</span>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="w-full space-y-2.5">
+            <button id="reincarnate-btn" class="glow-btn w-full py-3.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-pink-600 rounded-xl text-base sm:text-lg font-bold tracking-wider uppercase text-white relative overflow-hidden group">
+                <span class="relative z-10">환생하기 (Reincarnate)</span>
+            </button>
+            
+            <button id="show-list-btn" class="w-full py-2 bg-white/5 hover:bg-white/10 border border-white/15 rounded-xl text-xs font-medium text-gray-300 transition-colors">
+                📊 지구 생명체 바이오매스 확률표 보기
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Modal for Biomass Table -->
+    <div id="list-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-gray-900 border border-white/20 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-4 border-b border-white/10 flex justify-between items-center bg-white/5">
+                <h3 class="text-base font-bold text-purple-300 flex items-center gap-2">
+                    <span>🌍</span> 지구 생명체 바이오매스 분배표
+                </h3>
+                <button id="close-modal-btn" class="text-gray-400 hover:text-white text-xl px-2">
+                    ✕
+                </button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-2 text-xs">
+                <p id="modal-desc" class="text-gray-400 mb-2">
+                    총 바이오매스 약 <strong class="text-indigo-300">547.7 Gt C</strong> (탄소 기가톤) 기준 확률 순위입니다.
+                </p>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-white/10 text-gray-400">
+                                <th class="py-2 px-1">종/서식지</th>
+                                <th class="py-2 px-1 text-right">바이오매스</th>
+                                <th class="py-2 px-1 text-right">비율 (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="biomass-table-body" class="divide-y divide-white/5">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="p-3 border-t border-white/10 bg-white/5 text-center">
+                <button id="close-modal-bottom-btn" class="px-5 py-1.5 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-xs font-bold">
+                    닫기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Citation Footer -->
+    <footer class="mt-8 mb-2 text-center text-gray-400 text-xs max-w-2xl px-4 leading-relaxed">
+        <p class="mb-1 font-semibold text-gray-300">📚 아래 논문의 데이터베이스를 인용하였습니다.</p>
+        <p>
+            Bar-On, Y. M., Phillips, R., & Milo, R. (2018). 
+            <em class="text-gray-300">The biomass distribution on Earth</em>. 
+            Proceedings of the National Academy of Sciences (PNAS), 115(25), 6506-6511.
+        </p>
+        <p class="mt-1">
+            DOI: 
+            <a href="https://doi.org/10.1073/pnas.1711842115" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 underline font-mono">
+                https://doi.org/10.1073/pnas.1711842115
+            </a>
+        </p>
+    </footer>
+
+    <!-- Logic Script -->
+    <script>
+        // PNAS 2018 논문 및 유저 전달 이미지 기준 25개 전체 데이터 세트
+        // biomass 수치는 Gt C (탄소 기가톤) 단위
+        const speciesData = [
+            { group: "식물", sub: "육상 식물 (나무 및 풀)", biomass: 450, icon: "🌲", desc: "지구 전체 바이오매스의 약 82%를 차지하는 생명체의 거대한 기둥입니다!" },
+            { group: "세균", sub: "육상 심층 지하 박테리아", biomass: 58, icon: "🕳️", desc: "땅속 수 킬로미터 암석 사이, 빛조차 없는 곳에서 조용히 생명을 이어갑니다." },
+            { group: "균류", sub: "육상 균류 (버섯 & 곰팡이)", biomass: 12, icon: "🍄", desc: "토양과 숲 밑바닥에서 생태계 분해와 영양분 순환을 책임집니다." },
+            { group: "세균", sub: "토양 박테리아", biomass: 7, icon: "🧫", desc: "흙 1g당 수십억 마리가 존재하며 지구 화학적 질소 순환을 주도합니다." },
+            { group: "세균", sub: "해양 심층 지하 박테리아", biomass: 7, icon: "🌊", desc: "해저 바닥 심층 퇴적물 깊은 곳에서 극한 환경을 견뎌내는 세균입니다." },
+            { group: "고세균", sub: "육상 심층 지하 고세균", biomass: 4, icon: "🧪", desc: "고온, 고압의 지열 및 암석 지층에서 생존하는 태초의 원시 생명체입니다." },
+            { group: "고세균", sub: "해양 심층 지하 고세균", biomass: 3, icon: "🌋", desc: "해저 밑바닥 고온 열수구 및 해저 지층을 지배하는 생존왕입니다." },
+            { group: "원생생물", sub: "해양 원생생물 (플랑크톤 등)", biomass: 2.1, icon: "🔬", desc: "바다 표면에서 광합성을 하며 전체 해양 먹이사슬의 최하단을 받칩니다." },
+            { group: "원생생물", sub: "육상 원생생물 (아메바 등)", biomass: 1.6, icon: "🦠", desc: "습지와 토양 속 물방울 안에서 활동하는 미시 세계의 포식자들입니다." },
+            { group: "세균", sub: "해양 박테리아", biomass: 1.3, icon: "💧", desc: "전 세계 바닷물 속에 널리 퍼져 유기물을 분해하는 미생물군입니다." },
+            { group: "동물", sub: "해양 절지동물 (크릴/게/새우)", biomass: 0.9, icon: "🦐", desc: "남극 크릴을 비롯한 바다 속 단단한 껍질의 절지동물들입니다." },
+            { group: "동물", sub: "해양 어류 (물고기)", biomass: 0.7, icon: "🐟", desc: "바다와 강을 헤엄치는 모든 물고기! 척추동물 중 가장 큰 비중입니다." },
+            { group: "고세균", sub: "토양 고세균", biomass: 0.5, icon: "🧫", desc: "토양 내 메탄 생성 및 질소 대사에 크게 기여하는 미생물입니다." },
+            { group: "고세균", sub: "해양 고세균", biomass: 0.3, icon: "🌊", desc: "바다 전체 수심에 널리 퍼져 서식하는 단세포 생물입니다." },
+            { group: "균류", sub: "해양 균류", biomass: 0.3, icon: "🫧", desc: "바닷속 해조류나 유기물 표면에 붙어 분해 역할을 수행합니다." },
+            { group: "동물", sub: "환형동물 (지렁이/갯지렁이)", biomass: 0.2, icon: "🪱", desc: "토양과 해저 바닥을 다듬고 흙을 비옥하게 만드는 숨은 주역입니다." },
+            { group: "동물", sub: "육상 절지동물 (개미/곤충)", biomass: 0.2, icon: "🐜", desc: "개미와 곤충 군단! 개체 수로는 지구상 수경 마리에 달합니다." },
+            { group: "동물", sub: "연체동물 (조개/오징어/문어)", biomass: 0.2, icon: "🦑", desc: "바다와 육상에 서식하는 다채로운 말랑말랑 생명체들입니다." },
+            { group: "바이러스", sub: "바이러스 (전체)", biomass: 0.2, icon: "🦠", desc: "숙주 없이는 살지 못하지만, 생명체의 개체수와 진화를 유도합니다." },
+            { group: "동물", sub: "자포동물 (해파리/산호)", biomass: 0.1, icon: "🪼", desc: "바다를 수놓는 해파리와 해양 생태계의 집인 산호초입니다." },
+            { group: "동물", sub: "가축 (소/돼지/닭 등)", biomass: 0.1, icon: "🐮", desc: "인간이 길리운 가축으로, 모든 야생 포유류보다 바이오매스가 14배 큽니다." },
+            { group: "동물", sub: "인간 (인류)", biomass: 0.06, icon: "🧑", desc: "지구 바이오매스의 약 0.01%에 불과하지만, 지구 전체 환경을 변형시킵니다!" },
+            { group: "동물", sub: "선충류 (실지렁이/선충)", biomass: 0.02, icon: "🪱", desc: "지구상 모든 동물의 80% 개체 수를 차지하는 극미세 실모양 동물입니다." },
+            { group: "동물", sub: "야생 포유류 (호랑이/고래 등)", biomass: 0.007, icon: "🐅", desc: "모든 야생 포유류를 다 합쳐도 인간 바이오매스의 1/8 수준에 불과합니다." },
+            { group: "동물", sub: "야생 조류 (독수리/참새 등)", biomass: 0.002, icon: "🦅", desc: "하늘을 나는 모든 야생 새들! 인간이 키우는 가금류에 비해 훨씬 적습니다." }
+        ];
+
+        // 총 바이오매스 계산
+        const totalBiomass = speciesData.reduce((sum, item) => sum + item.biomass, 0);
+
+        // DOM 요소
+        const btn = document.getElementById('reincarnate-btn');
+        const iconDisplay = document.getElementById('icon-display');
+        const nameDisplay = document.getElementById('species-name');
+        const subDisplay = document.getElementById('species-sub');
+        const descDisplay = document.getElementById('species-desc');
+        const groupBadge = document.getElementById('group-badge');
+        const resultContainer = document.getElementById('result-container');
+        const veganToggle = document.getElementById('vegan-toggle');
+        const modalDesc = document.getElementById('modal-desc');
+        
+        const statsBox = document.getElementById('stats-box');
+        const statBiomass = document.getElementById('stat-biomass');
+        const statPercent = document.getElementById('stat-percent');
+        const statOdds = document.getElementById('stat-odds');
+
+        const showListBtn = document.getElementById('show-list-btn');
+        const listModal = document.getElementById('list-modal');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const closeModalBottomBtn = document.getElementById('close-modal-bottom-btn');
+        const tableBody = document.getElementById('biomass-table-body');
+
+        let isReincarnating = false;
+
+        // 현재 활성화된 데이터 세트 및 총 바이오매스 계산
+        function getActiveData() {
+            if (veganToggle && veganToggle.checked) {
+                return speciesData.filter(item => item.group !== "식물");
+            }
+            return speciesData;
+        }
+
+        function getActiveTotalBiomass(data) {
+            return data.reduce((sum, item) => sum + item.biomass, 0);
+        }
+
+        // 가중치(Biomass) 기반 무작위 추첨 알고리즘
+        function getRandomSpecies() {
+            const activeData = getActiveData();
+            const activeTotal = getActiveTotalBiomass(activeData);
+            const randomNum = Math.random() * activeTotal;
+            let currentSum = 0;
+
+            for (let i = 0; i < activeData.length; i++) {
+                currentSum += activeData[i].biomass;
+                if (randomNum <= currentSum) {
+                    return activeData[i];
+                }
+            }
+            return activeData[0];
+        }
+
+        // 수치 포맷팅 함수 (소수점 처리)
+        function formatPercent(val, activeTotal = totalBiomass) {
+            const pct = (val / activeTotal) * 100;
+            if (pct >= 1) return pct.toFixed(1) + '%';
+            if (pct >= 0.01) return pct.toFixed(2) + '%';
+            if (pct >= 0.001) return pct.toFixed(3) + '%';
+            return pct.toFixed(5) + '%';
+        }
+
+        function formatOdds(val, activeTotal = totalBiomass) {
+            const odds = Math.round(activeTotal / val);
+            return `1 / ${odds.toLocaleString('ko-KR')} 확률`;
+        }
+
+        // 환생 진행 중 연출 문구
+        const loadingTexts = [
+            "업보 파동 분석 중...",
+            "탄소 기가톤 확률 계산 중...",
+            "영혼 재배치 매트릭스 가동 중...",
+            "새로운 유기체 이식 준비 중..."
+        ];
+
+        // 환생 실행 이벤트
+        btn.addEventListener('click', () => {
+            if (isReincarnating) return;
+            isReincarnating = true;
+
+            // UI 로딩 상태 변경
+            btn.innerHTML = '<span class="relative z-10">환생 진행 중...</span>';
+            btn.classList.add('opacity-75', 'cursor-not-allowed');
+            iconDisplay.classList.add('shake-animation');
+            
+            resultContainer.classList.remove('border-indigo-500/30', 'shadow-[0_0_35px_rgba(99,102,241,0.25)]');
+            resultContainer.classList.add('border-pink-500/60', 'shadow-[0_0_50px_rgba(236,72,153,0.5)]');
+
+            let shuffleInterval = setInterval(() => {
+                const activeData = getActiveData();
+                const randomItem = activeData[Math.floor(Math.random() * activeData.length)];
+                iconDisplay.textContent = randomItem.icon;
+            }, 90);
+
+            let textIdx = 0;
+            nameDisplay.textContent = "운명 결정 중";
+            subDisplay.textContent = "지구 생태계 데이터 동기화";
+            descDisplay.textContent = loadingTexts[textIdx];
+
+            let textInterval = setInterval(() => {
+                textIdx = (textIdx + 1) % loadingTexts.length;
+                descDisplay.textContent = loadingTexts[textIdx];
+            }, 450);
+
+            // 약 1.4초 후 결과 확정
+            setTimeout(() => {
+                clearInterval(shuffleInterval);
+                clearInterval(textInterval);
+
+                const result = getRandomSpecies();
+                renderResult(result);
+            }, 1400);
+        });
+
+        // 결과 화면 랜더링
+        function renderResult(item) {
+            iconDisplay.classList.remove('shake-animation');
+            
+            // Pop 애니메이션 적용
+            iconDisplay.classList.remove('pop-in');
+            void iconDisplay.offsetWidth; // DOM reflow
+            iconDisplay.classList.add('pop-in');
+
+            iconDisplay.textContent = item.icon;
+            nameDisplay.textContent = item.sub;
+            subDisplay.textContent = `대분류: ${item.group}`;
+            descDisplay.textContent = item.desc;
+
+            groupBadge.textContent = item.group;
+            groupBadge.classList.remove('hidden');
+
+            // 통계 정보 업데이트 (현재 채식주의자 토글 상태 반영)
+            const activeData = getActiveData();
+            const activeTotal = getActiveTotalBiomass(activeData);
+
+            statBiomass.textContent = `${item.biomass} Gt C`;
+            statPercent.textContent = formatPercent(item.biomass, activeTotal);
+            statOdds.textContent = formatOdds(item.biomass, activeTotal);
+            statsBox.classList.remove('hidden');
+
+            // 테두리 복구
+            resultContainer.classList.remove('border-pink-500/60', 'shadow-[0_0_50px_rgba(236,72,153,0.5)]');
+            resultContainer.classList.add('border-purple-500/50', 'shadow-[0_0_40px_rgba(168,85,247,0.4)]');
+
+            // 버튼 상태 복구
+            btn.innerHTML = '<span class="relative z-10">다시 환생하기</span>';
+            btn.classList.remove('opacity-75', 'cursor-not-allowed');
+            isReincarnating = false;
+        }
+
+        // 모달 데이터 채우기
+        function populateBiomassTable() {
+            tableBody.innerHTML = '';
+            const activeData = getActiveData();
+            const activeTotal = getActiveTotalBiomass(activeData);
+            const activeSorted = [...activeData].sort((a, b) => b.biomass - a.biomass);
+
+            const isVegan = veganToggle && veganToggle.checked;
+            if (modalDesc) {
+                modalDesc.innerHTML = `총 바이오매스 약 <strong class="text-indigo-300">${activeTotal.toFixed(1)} Gt C</strong> 기준 확률 순위입니다. ${isVegan ? '<span class="text-green-400 font-semibold block sm:inline mt-1 sm:mt-0">(🥗 채식주의자 모드 활성화: 식물 제외)</span>' : ''}`;
+            }
+
+            activeSorted.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-white/5 transition-colors";
+                tr.innerHTML = `
+                    <td class="py-2 px-1 flex items-center gap-2">
+                        <span>${item.icon}</span>
+                        <div>
+                            <div class="font-bold text-gray-200">${item.sub}</div>
+                            <div class="text-[10px] text-gray-400">${item.group}</div>
+                        </div>
+                    </td>
+                    <td class="py-2 px-1 text-right font-mono text-indigo-300 font-semibold">${item.biomass} Gt C</td>
+                    <td class="py-2 px-1 text-right font-mono text-pink-300 font-bold">${formatPercent(item.biomass, activeTotal)}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // 모달 열기/닫기
+        showListBtn.addEventListener('click', () => {
+            populateBiomassTable();
+            listModal.classList.remove('hidden');
+        });
+
+        const closeModal = () => listModal.classList.add('hidden');
+        closeModalBtn.addEventListener('click', closeModal);
+        closeModalBottomBtn.addEventListener('click', closeModal);
+        listModal.addEventListener('click', (e) => {
+            if (e.target === listModal) closeModal();
+        });
+    </script>
+</body>
+</html>
