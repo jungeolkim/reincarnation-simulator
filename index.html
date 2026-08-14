@@ -116,7 +116,7 @@
         </div>
 
         <!-- Vegan Mode Toggle -->
-        <div class="w-full bg-white/5 border border-white/10 rounded-xl p-3 mb-4 flex items-center justify-between text-xs">
+        <div class="w-full bg-white/5 border border-white/10 rounded-xl p-3 mb-2 flex items-center justify-between text-xs">
             <div class="flex items-center gap-2 text-left">
                 <span class="text-lg">🥗</span>
                 <div>
@@ -127,6 +127,21 @@
             <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" id="vegan-toggle" class="sr-only peer">
                 <div class="w-9 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-green-500"></div>
+            </label>
+        </div>
+
+        <!-- Antibiotics Mode Toggle (Shown only when Vegan Mode is ON) -->
+        <div id="antibiotics-box" class="w-full bg-white/5 border border-white/10 rounded-xl p-3 mb-4 hidden flex items-center justify-between text-xs transition-all duration-300">
+            <div class="flex items-center gap-2 text-left">
+                <span class="text-lg">💊</span>
+                <div>
+                    <div class="font-bold text-gray-200">항생제 모드</div>
+                    <div class="text-[10px] text-gray-400">지하 및 토양/해양의 '세균' 및 '고세균' 제외</div>
+                </div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="antibiotics-toggle" class="sr-only peer">
+                <div class="w-9 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-500"></div>
             </label>
         </div>
 
@@ -257,6 +272,8 @@
         const groupBadge = document.getElementById('group-badge');
         const resultContainer = document.getElementById('result-container');
         const veganToggle = document.getElementById('vegan-toggle');
+        const antibioticsBox = document.getElementById('antibiotics-box');
+        const antibioticsToggle = document.getElementById('antibiotics-toggle');
         const modalDesc = document.getElementById('modal-desc');
         
         const statsBox = document.getElementById('stats-box');
@@ -274,10 +291,26 @@
 
         // 현재 활성화된 데이터 세트 및 총 바이오매스 계산
         function getActiveData() {
+            let data = speciesData;
             if (veganToggle && veganToggle.checked) {
-                return speciesData.filter(item => item.group !== "식물");
+                data = data.filter(item => item.group !== "식물");
+                if (antibioticsToggle && antibioticsToggle.checked) {
+                    data = data.filter(item => item.group !== "세균" && item.group !== "고세균");
+                }
             }
-            return speciesData;
+            return data;
+        }
+
+        // 채식주의자 토글 변경 시 항생제 모드 노출/비노출 제어
+        if (veganToggle) {
+            veganToggle.addEventListener('change', () => {
+                if (veganToggle.checked) {
+                    antibioticsBox.classList.remove('hidden');
+                } else {
+                    antibioticsBox.classList.add('hidden');
+                    if (antibioticsToggle) antibioticsToggle.checked = false;
+                }
+            });
         }
 
         function getActiveTotalBiomass(data) {
@@ -405,8 +438,16 @@
             const activeSorted = [...activeData].sort((a, b) => b.biomass - a.biomass);
 
             const isVegan = veganToggle && veganToggle.checked;
+            const isAntibiotics = isVegan && antibioticsToggle && antibioticsToggle.checked;
+
             if (modalDesc) {
-                modalDesc.innerHTML = `총 바이오매스 약 <strong class="text-indigo-300">${activeTotal.toFixed(1)} Gt C</strong> 기준 확률 순위입니다. ${isVegan ? '<span class="text-green-400 font-semibold block sm:inline mt-1 sm:mt-0">(🥗 채식주의자 모드 활성화: 식물 제외)</span>' : ''}`;
+                let filterMsg = '';
+                if (isAntibiotics) {
+                    filterMsg = '<span class="text-blue-400 font-semibold block sm:inline mt-1 sm:mt-0">(🥗 채식주의자 + 💊 항생제 모드: 식물, 세균, 고세균 제외)</span>';
+                } else if (isVegan) {
+                    filterMsg = '<span class="text-green-400 font-semibold block sm:inline mt-1 sm:mt-0">(🥗 채식주의자 모드: 식물 제외)</span>';
+                }
+                modalDesc.innerHTML = `총 바이오매스 약 <strong class="text-indigo-300">${activeTotal.toFixed(1)} Gt C</strong> 기준 확률 순위입니다. ${filterMsg}`;
             }
 
             activeSorted.forEach((item, index) => {
